@@ -1,0 +1,63 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function member(farm) {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/farms/$(farm)/members/$(request.auth.uid));
+    }
+    function editor(farm) {
+      return member(farm) &&
+        get(/databases/$(database)/documents/farms/$(farm)/members/$(request.auth.uid)).data.role in ['owner','editor'];
+    }
+    function animalOK(id) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['id','tag','name','type','sex','breed','birth','group','status','note','createdAt','damId','sireId']) &&
+        d.id == id && d.tag is string && d.tag.size() > 0 && d.tag.size() <= 60 &&
+        d.type in ['Ovca','Dviska','Ovan','Jagnje'] && d.sex in ['Žensko','Muško'] &&
+        d.status in ['Aktivno','Prodato','Izlučeno','Uginulo'] &&
+        d.name is string && d.name.size() <= 80 && d.breed is string && d.breed.size() <= 80 &&
+        d.group is string && d.group.size() <= 80 && d.birth is string && d.birth.size() <= 10 &&
+        (!('damId' in d) || d.damId is string) && (!('sireId' in d) || d.sireId is string) && d.note is string && d.note.size() <= 1500 && d.createdAt is string && d.createdAt.size() <= 10;
+    }
+    function weightOK(farm,id) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['id','animalId','date','kg','note']) &&
+        d.id == id && d.animalId is string &&
+        exists(/databases/$(database)/documents/farms/$(farm)/animals/$(d.animalId)) &&
+        d.date is string && d.date.size() == 10 &&
+        d.kg is number && d.kg >= 0.1 && d.kg <= 500 && d.note is string && d.note.size() <= 1500;
+    }
+    function eventOK(farm,id) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['id','animalId','type','date','ramId','live','dead','procedure','medicine','dose','nextDate','note']) &&
+        d.id == id && d.animalId is string &&
+        exists(/databases/$(database)/documents/farms/$(farm)/animals/$(d.animalId)) &&
+        d.type in ['Pripust','Jagnjenje','Veterina','Zapažanje'] && d.date is string && d.date.size() == 10 &&
+        d.ramId is string && d.ramId.size() <= 100 && d.live is int && d.live >= 0 && d.live <= 20 &&
+        d.dead is int && d.dead >= 0 && d.dead <= 20 && d.procedure is string && d.procedure.size() <= 100 &&
+        d.medicine is string && d.medicine.size() <= 100 && d.dose is string && d.dose.size() <= 100 &&
+        d.nextDate is string && d.nextDate.size() <= 10 && d.note is string && d.note.size() <= 1500;
+    }
+    match /farms/{farm}/events/{id} {
+      allow read: if member(farm);
+      allow create, update: if editor(farm) && eventOK(farm,id);
+      allow delete: if editor(farm);
+    }
+    match /farms/{farm}/members/{memberId} {
+      allow read: if request.auth != null && request.auth.uid == memberId;
+      // Membership is provisioned in Firebase Console by the project owner.
+      allow write: if false;
+    }
+    match /farms/{farm}/animals/{id} {
+      allow read: if member(farm);
+      allow create, update: if editor(farm) && animalOK(id);
+      allow delete: if false;
+    }
+    match /farms/{farm}/weights/{id} {
+      allow read: if member(farm);
+      allow create, update: if editor(farm) && weightOK(farm,id);
+      allow delete: if editor(farm);
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

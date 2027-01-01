@@ -1,0 +1,44 @@
+MOJE STADO – DRUGA PROBNA VERZIJA
+
+1. Lokalna provera: otvori index.html u Chrome-u na računaru.
+   Probni režim radi bez Firebase naloga sa pet izmišljenih grla.
+   Dodaj grlo, unesi težinu, zatvori i ponovo otvori istu datoteku
+   (u istom pregledaču). Proveri da su izmene ostale.
+   Preuzmi JSON kopiju i izvezi CSV.
+   Čuvanje lokalnih file:// stranica zavisi od pregledača; konačno testiranje radimo na HTTPS adresi.
+
+2. Postavljanje: napravi NOVI repozitorijum "moje-stado" na GitHub-u.
+   Učitaj index.html, manifest.json, sw.js, icon-192.png i icon-512.png
+   u koren repozitorijuma (ne ZIP). Na Settings → Pages izaberi main / root.
+   Ne menjaj repozitorijum 2027 sa čestitkama.
+   Otvori https://pestandex-prog.github.io/moje-stado/
+   U Chrome-u na Android-u izaberi Instaliraj aplikaciju ili Dodaj na početni ekran.
+   Probni podaci ostaju lokalno na svakom uređaju; ne sinhronizuju se.
+
+3. Zajednička baza – radi se ZAJEDNO tek nakon lokalne provere:
+   - Firebase Console: poseban projekat, Authentication Email/Password; vlasnik
+     ručno kreira test korisnike (ne otvarati javnu registraciju).
+   - Registruj Web App. Kopiraj javni firebaseConfig kao čist JSON.
+   - Cloud Firestore: "production mode", objavi pripremljena firestore.rules.
+     NE koristiti test mode, allow read/write if true ili samo "request.auth != null".
+   - Za svakog probnog korisnika napravi dokument:
+       farms / gajic / members / UID_KORISNIKA
+       polje role, string "owner" ili "editor" (ili "viewer" samo za čitanje).
+     UID kopiraj iz Authentication → Users. Članstvo se NE može samostalno
+     dodati iz aplikacije.
+   - U Settings → Zajednička baza → Podesi Firebase nalepi konfiguraciju,
+     pa prijavi se kreiranim nalogom. Isti config na drugom telefonu.
+     Za aplikaciju je dovoljna javna web konfiguracija, nikad servisni ključ.
+   - Proveri da neovlašćeni nalog ne može da čita ili upisuje.
+   - Upis grla i merenja na jednom uređaju mora se pojaviti na drugom.
+   - Stvarne podatke unositi isključivo nakon uspešnog testa pravila i sinhronizacije.
+
+Napomene: Ovo je prototip. Pravila baze su pripremljena, ali nisu testirana na
+živom Firebase projektu. Aplikacija ne prenosi probne podatke u zajedničku bazu.
+U prvoj verziji provera duplih markica je na klijentu; istovremene upise istog broja
+sa dva uređaja treba proveriti i u sledećoj verziji zaštititi transakcijom.
+Za rad bez interneta probni režim čuva podatke lokalno. Cloud režim trenutno
+zahteva potvrđenu mrežnu vezu pri prvom pristupu; trajnu offline zajedničku bazu
+i konflikte istovremenih izmena uvedaćemo tek nakon testiranja.
+
+Verzija 2: događaji, poreklo, istorija grla, pregled pripusta i jagnjenja, veterinarski tretmani, zapažanja. Stare JSON kopije bez događaja se prihvataju. Pre zamene HTML fajla sačuvaj kopiju iz prethodne verzije.
